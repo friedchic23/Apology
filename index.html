@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For My Abi ❤️</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    // Automatically align photos upright by default and match Polaroid frame orientation
+    window.applyPolaroidLayout = function (card) {
+      if (!card) return;
+      const img = card.querySelector('img');
+      const wrap = card.querySelector('.polaroid-photo-wrap');
+      if (!img || !wrap) return;
+
+      const natW = img.naturalWidth || 0;
+      const natH = img.naturalHeight || 0;
+      const frameHint = card.dataset.frame || 'auto'; // 'landscape' | 'portrait' | 'auto'
+
+      let isLandscape = false;
+      if (frameHint === 'landscape') {
+        isLandscape = true;
+      } else if (frameHint === 'portrait') {
+        isLandscape = false;
+      } else if (natW > 0 && natH > 0) {
+        isLandscape = natW > natH;
+      }
+
+      card.classList.toggle('is-landscape', isLandscape);
+
+      // If photo file dimensions are portrait (natH > natW) but frame is landscape, rotate upright
+      // If photo file dimensions are landscape (natW > natH) but frame is portrait, rotate upright
+      const customDeg = card.dataset.rotate ? Number(card.dataset.rotate) : null;
+      let deg = 0;
+      if (natW > 0 && natH > 0) {
+        if (isLandscape && natH > natW) {
+          deg = customDeg !== null ? customDeg : -90;
+        } else if (!isLandscape && natW > natH) {
+          deg = customDeg !== null ? customDeg : -90;
+        }
+      }
+
+      if (deg === 0) {
+        img.style.position = '';
+        img.style.top = '';
+        img.style.left = '';
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.transform = '';
+      } else {
+        const wrapRect = wrap.getBoundingClientRect();
+        const boxW = wrapRect.width || (isLandscape ? 230 : 170);
+        const boxH = wrapRect.height || (isLandscape ? 172 : 226);
+        img.style.position = 'absolute';
+        img.style.top = '50%';
+        img.style.left = '50%';
+        img.style.width = `${boxH}px`;
+        img.style.height = `${boxW}px`;
+        img.style.transform = `translate(-50%, -50%) rotate(${deg}deg)`;
+      }
+
+      window.arrangePolaroidBoard(card.closest('.polaroid-grid'));
+    };
+
+    // Arrange Polaroid cards cleanly in balanced rows by default
+    window.arrangePolaroidBoard = function (grid) {
+      if (!grid) return;
+      const cards = Array.from(grid.querySelectorAll('.polaroid-card'));
+      const landscapes = cards.filter((c) => c.classList.contains('is-landscape'));
+      const portraits = cards.filter((c) => !c.classList.contains('is-landscape'));
+
+      if (landscapes.length === 0) {
+        grid.className = 'polaroid-grid grid grid-cols-3 gap-2.5 sm:gap-3.5 items-center';
+        cards.forEach((c) => {
+          c.style.gridColumn = '';
+          c.style.maxWidth = '';
+          c.style.width = '';
+          c.style.margin = '';
+        });
+      } else if (landscapes.length === 1 && portraits.length === 2) {
+        grid.className = 'polaroid-grid grid grid-cols-2 gap-3 sm:gap-4 items-center max-w-md mx-auto';
+        portraits.forEach((c) => {
+          grid.appendChild(c);
+          c.style.gridColumn = 'span 1';
+          c.style.maxWidth = '195px';
+          c.style.width = '100%';
+          c.style.margin = '0 auto';
+        });
+        landscapes.forEach((c) => {
+          grid.appendChild(c);
+          c.style.gridColumn = 'span 2';
+          c.style.maxWidth = '310px';
+          c.style.width = '100%';
+          c.style.margin = '0 auto';
+        });
+      } else {
+        grid.className = 'polaroid-grid grid grid-cols-2 gap-3 sm:gap-4 items-center max-w-lg mx-auto';
+        const ordered = [...landscapes, ...portraits];
+        ordered.forEach((c) => grid.appendChild(c));
+
+        landscapes.forEach((c, idx) => {
+          const isOddLastLandscape = landscapes.length % 2 === 1 && idx === landscapes.length - 1;
+          c.style.gridColumn = isOddLastLandscape ? 'span 2' : 'span 1';
+          c.style.maxWidth = isOddLastLandscape ? '290px' : '255px';
+          c.style.width = '100%';
+          c.style.margin = '0 auto';
+        });
+
+        portraits.forEach((c, idx) => {
+          const isOddLastPortrait = portraits.length % 2 === 1 && idx === portraits.length - 1;
+          c.style.gridColumn = isOddLastPortrait ? 'span 2' : 'span 1';
+          c.style.maxWidth = '195px';
+          c.style.width = '100%';
+          c.style.margin = '0 auto';
+        });
+      }
+    };
+
+    window.autoOrientPhoto = function (img) {
+      const card = img.closest('.polaroid-card');
+      if (!card) return;
+      window.applyPolaroidLayout(card);
+      requestAnimationFrame(() => window.applyPolaroidLayout(card));
+    };
+
+    window.showPhotoFallback = function (img, baseName) {
+      const attempt = Number(img.dataset.attempt || 0);
+      if (attempt === 0) {
+        img.dataset.attempt = '1';
+        img.src = `images/${baseName}.jpg`;
+        return;
+      }
+      if (attempt === 1) {
+        img.dataset.attempt = '2';
+        img.src = `images/${baseName}.png`;
+        return;
+      }
+      img.style.display = 'none';
+      if (img.parentElement && !img.parentElement.querySelector('.photo-fallback-label')) {
+        const fallback = document.createElement('div');
+        fallback.className = 'photo-fallback-label text-xs text-rose-200 px-2 text-center font-medium';
+        fallback.textContent = `images/${baseName}.jpeg`;
+        img.parentElement.appendChild(fallback);
+      }
+    };
+
+    window.addEventListener('resize', () => {
+      document.querySelectorAll('.polaroid-card').forEach((card) => window.applyPolaroidLayout(card));
+    });
+  </script>
+  <style>
+    /* Soft warm pink/lavender gradient backdrop with subtle dot pattern */
+    html,
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f47296 !important;
+      background-image:
+        radial-gradient(rgba(234, 179, 8, 0.48) 1.6px, transparent 1.6px),
+        linear-gradient(135deg, #fb8da8 0%, #f47296 52%, #e85d86 100%) !important;
+      background-size: 20px 20px, 100% 100% !important;
+      background-attachment: fixed !important;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    .dot-pattern {
+      background-image:
+        radial-gradient(rgba(234, 179, 8, 0.48) 1.6px, transparent 1.6px),
+        linear-gradient(135deg, #fb8da8 0%, #f47296 52%, #e85d86 100%) !important;
+      background-size: 20px 20px, 100% 100% !important;
+    }
+
+    .font-handwriting {
+      font-family: 'Caveat', cursive;
+    }
+
+    /* Main coral-rose gradient button */
+    .btn-coral {
+      background: linear-gradient(135deg, #ff5f6d 0%, #ff8a5b 100%);
+      color: #ffffff;
+      font-weight: 700;
+      border-radius: 9999px;
+      box-shadow: 0 10px 22px -6px rgba(255, 95, 109, 0.5);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    .btn-coral:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 26px -6px rgba(255, 95, 109, 0.6);
+    }
+
+    /* Stationery notebook paper card */
+    .stationery-paper {
+      position: relative;
+      background-color: #fffaf6;
+      background-image: radial-gradient(rgba(244, 63, 94, 0.16) 1px, transparent 1px);
+      background-size: 16px 16px;
+      border: 1.5px solid #fecdd3;
+      border-radius: 1.5rem;
+      box-shadow: 0 14px 32px -12px rgba(225, 29, 72, 0.18);
+    }
+
+    /* Decorative pastel washi tape on top of letter card */
+    .washi-tape {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.5deg);
+      width: 96px;
+      height: 22px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #fde68a 0%, #a7f3d0 50%, #bae6fd 100%);
+      opacity: 0.9;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      pointer-events: none;
+    }
+
+    /* Wax-sealed envelope */
+    .envelope-box {
+      position: relative;
+      width: 265px;
+      height: 175px;
+      margin: 0 auto;
+      border-radius: 1.25rem;
+      background: linear-gradient(145deg, #ff9472 0%, #ff5e62 100%);
+      box-shadow: 0 16px 32px -10px rgba(255, 94, 98, 0.45);
+      overflow: hidden;
+    }
+
+    .envelope-flap {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.16);
+      clip-path: polygon(0 0, 50% 54%, 100% 0);
+      pointer-events: none;
+    }
+
+    .envelope-bottom {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.06);
+      clip-path: polygon(0 100%, 50% 48%, 100% 100%);
+      pointer-events: none;
+    }
+
+    .wax-seal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 62px;
+      height: 62px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, #fef08a, #f59e0b);
+      border: 3px solid #fef9c3;
+      box-shadow: 0 6px 16px rgba(146, 64, 14, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      z-index: 10;
+    }
+
+    .wax-seal:hover {
+      transform: translate(-50%, -50%) scale(1.08);
+    }
+
+    /* Dark textured Polaroid board */
+    .polaroid-board {
+      background-color: #1f1c1b;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 14px 14px;
+      border-radius: 1.5rem;
+      padding: 1.15rem;
+      box-shadow: 0 18px 36px -14px rgba(15, 23, 42, 0.35);
+    }
+
+    .polaroid-card {
+      position: relative;
+      background-color: #faf7f2;
+      padding: 0.45rem 0.45rem 0.35rem 0.45rem;
+      border-radius: 0.45rem;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: all 0.2s ease;
+    }
+
+    .polaroid-photo-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background-color: #2b2625;
+      border-radius: 0.25rem;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Horizontal landscape frame */
+    .polaroid-card.is-landscape .polaroid-photo-wrap {
+      aspect-ratio: 4 / 3;
+    }
+
+    .polaroid-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .polaroid-caption {
+      font-family: 'Caveat', cursive;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #1e293b;
+      line-height: 1.1;
+      margin-top: 0.4rem;
+    }
+
+    /* Floating background hearts & apology words */
+    .bg-float-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .float-item {
+      position: absolute;
+      animation: floatUp linear infinite;
+      user-select: none;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(105vh) rotate(-6deg);
+        opacity: 0;
+      }
+      12% {
+        opacity: 0.9;
+      }
+      88% {
+        opacity: 0.9;
+      }
+      100% {
+        transform: translateY(-15vh) rotate(8deg);
+        opacity: 0;
+      }
+    }
+
+    /* Birthday party popper burst */
+    .popper-particle {
+      position: fixed;
+      width: 10px;
+      height: 16px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 60;
+      animation: popperBurst 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes popperBurst {
+      0% {
+        transform: translate(0, 0) scale(0.4) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(var(--tx), var(--ty)) scale(1.1) rotate(var(--rot));
+        opacity: 0;
+      }
+    }
+
+    .stage-section {
+      display: none;
+      animation: fadeSlideIn 0.3s ease;
+    }
+
+    .stage-section.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Roaming NO button */
+    #forgive-no-btn {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), left 0.22s ease, top 0.22s ease;
+    }
+  </style>
+</head>
+<body class="dot-pattern min-h-screen flex flex-col items-center justify-center px-3 py-6 sm:px-6">
+  <!-- Floating hearts, holding tears, sorry, forgive me, and I love you -->
+  <div id="bg-float-layer" class="bg-float-layer" aria-hidden="true"></div>
+
+  <!-- Main Card Container -->
+  <main class="relative z-10 w-full max-w-2xl bg-white/95 backdrop-blur-md rounded-[2rem] shadow-2xl border border-rose-100 p-5 sm:p-8">
+    <!-- Top Segmented Progress Bar -->
+    <div id="progress-segments" class="grid grid-cols-11 gap-1.5 mb-5"></div>
+
+    <!-- ==================== STAGE 1: WELCOME WITH SORRY DEAR BOARD ==================== -->
+    <section id="stage-1" class="stage-section active text-center space-y-5">
+      <div class="inline-block px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-100 text-amber-900">
+        FOR MY <span class="text-rose-600 font-extrabold">ABI</span> ❤️
+      </div>
+
+      <!-- Pleading Emoji holding the "Sorry Dear..." board -->
+      <div class="flex flex-col items-center justify-center pt-1">
+        <div class="text-6xl sm:text-7xl select-none drop-shadow-xs -mb-2 z-10">🥺</div>
+        <div class="bg-[#fffaf0] border-2 border-amber-300 rounded-2xl px-6 py-2.5 shadow-md transform -rotate-1">
+          <div class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">Sorry</div>
+          <div class="text-base sm:text-lg font-extrabold text-rose-600 leading-tight">Dear...</div>
+        </div>
+      </div>
+
+      <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 leading-tight">
+        I'm Really Sorry, <span class="text-rose-600">Abi</span> ❤️
+      </h1>
+
+      <p class="text-sm sm:text-base text-slate-600 max-w-md mx-auto leading-relaxed">
+        I know its the 8th time and I feel really ashamed abt it and you really don't deserve that Abi 😣.
+        Please take a moment to read what my heart wants to tell you.
+      </p>
+
+      <div class="pt-1">
+        <button
+          type="button"
+          onclick="goToStage(2)"
+          class="btn-coral py-3.5 px-9 text-base sm:text-lg"
+        >
+          Read My Heart 💌
+        </button>
+      </div>
+
+      <p class="text-xs font-bold text-slate-500">
+        No empty excuses this time - From your Farid
+      </p>
+    </section>
+
+    <!-- ==================== STAGE 2: 3 PROMISE LETTERS ==================== -->
+    <section id="stage-2" class="stage-section space-y-4">
+      <div class="text-center space-y-2">
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+          8 Times Was Way Too Many 💔
+        </h2>
+        <p class="inline-block px-3.5 py-1 rounded-full bg-amber-100/90 text-amber-950 text-xs sm:text-sm font-extrabold">
+          but what is going to be different this time :
+        </p>
+      </div>
+
+      <!-- Promise 1 -->
+      <div
+        role="button"
+        tabindex="0"
+        onclick="openPromiseModal(1)"
+        onkeydown="if(event.key==='Enter'||event.key===' ')openPromiseModal(1)"
+        class="p-4 rounded-2xl bg-rose-50/80 hover:bg-rose-100/70 border border-rose-200 flex items-center justify-between gap-3 cursor-pointer transition shadow-2xs"
+      >
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-red-600 text-white font-extrabold text-[11px] tracking-tight shadow-xs shrink-0">
+            STOP
+          </span>
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-base sm:text-lg">No 9th Time</h3>
+            <p class="font-handwriting text-lg text-rose-600 leading-none">A heartfelt promise to Abi ❤️</p>
+          </div>
+        </div>
+        <span
+          id="promise-badge-1"
+          class="px-4 py-2 rounded-full bg-white text-rose-600 border border-rose-200 font-bold text-sm shadow-xs shrink-0"
+        >
+          Open 💌
+        </span>
+      </div>
+
+      <!-- Promise 2 -->
+      <div
+        role="button"
+        tabindex="0"
+        onclick="openPromiseModal(2)"
+        onkeydown="if(event.key==='Enter'||event.key===' ')openPromiseModal(2)"
+        class="p-4 rounded-2xl bg-emerald-50/80 hover:bg-emerald-100/70 border border-emerald-200 flex items-center justify-between gap-3 cursor-pointer transition shadow-2xs"
+      >
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-100 text-2xl shrink-0">
+            😊
+          </span>
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-base sm:text-lg">Listening to Your Exhaustion</h3>
+            <p class="text-xs sm:text-sm text-slate-600">Understanding your feelings with patience</p>
+          </div>
+        </div>
+        <span
+          id="promise-badge-2"
+          class="px-4 py-2 rounded-full bg-white text-emerald-700 border border-emerald-200 font-bold text-sm shadow-xs shrink-0"
+        >
+          Open 💌
+        </span>
+      </div>
+
+      <!-- Promise 3 -->
+      <div
+        role="button"
+        tabindex="0"
+        onclick="openPromiseModal(3)"
+        onkeydown="if(event.key==='Enter'||event.key===' ')openPromiseModal(3)"
+        class="p-4 rounded-2xl bg-sky-50/80 hover:bg-sky-100/70 border border-sky-200 flex items-center justify-between gap-3 cursor-pointer transition shadow-2xs"
+      >
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-sky-100 text-2xl shrink-0">
+            🏡
+          </span>
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-base sm:text-lg">Your Safe &amp; Peaceful Home</h3>
+            <p class="text-xs sm:text-sm text-slate-600">Protecting your smile and peace always</p>
+          </div>
+        </div>
+        <span
+          id="promise-badge-3"
+          class="px-4 py-2 rounded-full bg-white text-sky-700 border border-sky-200 font-bold text-sm shadow-xs shrink-0"
+        >
+          Open 💌
+        </span>
+      </div>
+
+      <p id="gate-warning" class="text-center text-sm font-bold text-rose-600 min-h-[1.25rem]"></p>
+
+      <div class="flex items-center gap-2.5 pt-1">
+        <button
+          type="button"
+          onclick="goToStage(1)"
+          class="py-3.5 px-5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-sm transition cursor-pointer"
+        >
+          ← Back
+        </button>
+        <button
+          id="open-note-btn"
+          type="button"
+          onclick="attemptOpenFinalEnvelope()"
+          class="flex-1 py-3.5 px-6 rounded-full bg-rose-200 text-rose-800 font-bold text-base sm:text-lg transition cursor-not-allowed"
+        >
+          Read 0/3 Letters 💌
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 3: SEALED ENVELOPE ==================== -->
+    <section id="stage-3" class="stage-section text-center space-y-6">
+      <div class="flex items-center justify-between">
+        <span class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-100 text-rose-700">
+          Private Delivery 🕊️
+        </span>
+        <button
+          type="button"
+          onclick="goToStage(2)"
+          class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white hover:bg-rose-50 text-slate-700 border border-rose-200 shadow-xs transition cursor-pointer"
+        >
+          ← Back
+        </button>
+      </div>
+
+      <div class="space-y-1.5">
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+          I wrote down what I really wanted to say...
+        </h2>
+        <p class="text-sm text-slate-600">Tap the golden seal below to open your letter</p>
+      </div>
+
+      <div class="envelope-box" onclick="goToStage(4)">
+        <div class="envelope-flap"></div>
+        <div class="envelope-bottom"></div>
+        <button
+          type="button"
+          aria-label="Break the golden seal"
+          class="wax-seal"
+        >
+          💖
+        </button>
+      </div>
+
+      <div class="flex items-center justify-center">
+        <button
+          type="button"
+          onclick="goToStage(2)"
+          class="py-3 px-6 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-sm transition cursor-pointer"
+        >
+          ← Back
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 4: FINAL LETTER ==================== -->
+    <section id="stage-4" class="stage-section space-y-5">
+      <div class="flex items-center justify-between">
+        <span class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-100 text-rose-700">
+          Final Letter 💌
+        </span>
+        <button
+          type="button"
+          onclick="goToStage(3)"
+          class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white hover:bg-rose-50 text-slate-700 border border-rose-200 shadow-xs transition cursor-pointer"
+        >
+          ← Back
+        </button>
+      </div>
+
+      <div class="stationery-paper p-5 sm:p-6 pt-7">
+        <div class="washi-tape"></div>
+
+        <!-- Header -->
+        <div class="flex items-center gap-3 pb-3 mb-4 border-b border-rose-200/80">
+          <div class="w-11 h-11 rounded-2xl bg-amber-100 flex items-center justify-center text-2xl shrink-0">
+            🧸
+          </div>
+          <div>
+            <h2 class="font-handwriting text-3xl font-bold text-rose-600 leading-none">
+              Dear Abirami ❤️
+            </h2>
+            <p class="text-xs font-semibold text-slate-500 mt-1">
+              Written from the heart just for you! 💌
+            </p>
+          </div>
+        </div>
+
+        <!-- Exact Approved Letter Content -->
+        <div class="space-y-4 text-sm sm:text-base leading-relaxed text-slate-800 max-h-[370px] overflow-y-auto pr-1">
+          <p>
+            You have every right to be tired of words, I really really understand your <span class="text-rose-600 font-bold">pain, trauma</span>. I made a mistake, I really hurt you very badly, this is not how I want you to be. ❤️🥹
+          </p>
+          <p>
+            I want to see Abirami <span class="bg-amber-200/90 text-amber-950 px-2 py-0.5 rounded-lg font-bold">happy, smiling, laughing</span>, living her life with <span class="text-emerald-700 font-bold">peace</span>. ❤️✨
+          </p>
+          <p>
+            You are my special person, my favorite person, my <span class="text-rose-600 font-bold">Home</span> ❤️🥹. You matter to me a lot more than you think my love ❤️🥹
+          </p>
+          <p>
+            I want <span class="text-rose-600 font-bold">you and me to stick together</span> and hold each other firmly and <span class="text-emerald-700 font-bold">repair whatever is damaged</span>. <span class="bg-amber-200/90 text-amber-950 px-2 py-0.5 rounded-lg font-bold">Love makes the impossible negotiable.</span> ❤️‍🩹🥹
+          </p>
+          <p>
+            I won't repeat it again my dear, <span class="text-rose-600 font-extrabold">EVIL Farid is no more!</span> I promise you I am going to <span class="text-emerald-700 font-bold">heal what I broke</span>, I will <span class="text-rose-600 font-bold">make up for every pain I caused you!</span> I am going to make everything between us alright again. <span class="text-rose-600 font-bold">Trust me babee ❤️</span> , <span class="bg-amber-200/90 text-amber-950 px-2 py-0.5 rounded-lg font-bold">I can and I will</span> and you are going to watch me make everything alright again.
+          </p>
+          <p>
+            You are my <span class="text-rose-600 font-bold">everything dear!</span> Ofcourse I will make everything alright <span class="text-emerald-700 font-bold">for you and for us.</span>
+          </p>
+          <p class="bg-rose-100/90 text-rose-700 px-3 py-2 rounded-xl font-extrabold">
+            I LOVE YOU SO MUCHH BABEE 🫂 😘 🫶
+          </p>
+          <p class="text-right font-handwriting text-2xl font-bold text-rose-600 pt-1">
+            — Forever yours, Farid ❤️🥹
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 pt-1">
+        <button
+          type="button"
+          onclick="goToStage(3)"
+          class="py-3.5 px-5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-sm transition cursor-pointer"
+        >
+          ← Back
+        </button>
+        <button
+          type="button"
+          onclick="goToStage(5)"
+          class="btn-coral flex-1 py-3.5 px-6 text-base sm:text-lg"
+        >
+          Continue →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 5: STILL ANGRY AT ME? ==================== -->
+    <section id="stage-5" class="stage-section text-center space-y-5">
+      <div class="flex items-center justify-between">
+        <span class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-100 text-rose-700">
+          One Question ❤️
+        </span>
+        <button
+          type="button"
+          onclick="goToStage(4)"
+          class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white hover:bg-rose-50 text-slate-700 border border-rose-200 shadow-xs transition cursor-pointer"
+        >
+          ← Back
+        </button>
+      </div>
+
+      <div class="w-40 h-44 sm:w-44 sm:h-48 mx-auto rounded-2xl overflow-hidden border-4 border-rose-100 shadow-md bg-rose-50">
+        <img
+          src="images/baby.jpeg"
+          alt="Pouty baby"
+          class="w-full h-full object-cover"
+          onerror="const a=Number(this.dataset.attempt||0); if(a===0){this.dataset.attempt='1';this.src='images/baby.jpg';return;} if(a===1){this.dataset.attempt='2';this.src='images/baby.png';return;} this.style.display='none'; this.parentElement.innerHTML='<div class=\'h-full flex items-center justify-center text-5xl\'>🥺</div>';"
+        />
+      </div>
+
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+        Still angry at me 🤔?
+      </h2>
+
+      <div class="flex items-center justify-center gap-4 pt-1">
+        <button
+          type="button"
+          onclick="handleAngryChoice('yes')"
+          class="py-3 px-7 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 font-extrabold text-base sm:text-lg shadow-xs transition cursor-pointer"
+        >
+          YES 😠
+        </button>
+        <button
+          type="button"
+          onclick="handleAngryChoice('no')"
+          class="btn-coral py-3 px-8 text-base sm:text-lg"
+        >
+          NO 😍
+        </button>
+      </div>
+
+      <div
+        id="angry-response-box"
+        class="hidden max-w-md mx-auto p-4 sm:p-5 rounded-2xl bg-rose-50/95 border border-rose-200 shadow-sm space-y-3"
+      >
+        <div id="angry-response-heading" class="text-2xl font-extrabold text-rose-600"></div>
+        <p id="angry-response-message" class="text-sm sm:text-base font-bold text-slate-800 leading-relaxed"></p>
+        <div class="pt-1">
+          <button
+            type="button"
+            onclick="goToStage(6)"
+            class="btn-coral py-3 px-8 text-sm sm:text-base"
+          >
+            Proceed →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 6: POLAROID PAGE 1 ==================== -->
+    <section id="stage-6" class="stage-section text-center space-y-4">
+      <div class="w-full flex items-center justify-between gap-2">
+        <span class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-100 text-rose-600">
+          Our Happy Moments • Page 1 of 4 🎞️
+        </span>
+        <button
+          type="button"
+          onclick="goToStage(5)"
+          class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white hover:bg-rose-50 text-slate-700 border border-rose-200 shadow-xs transition cursor-pointer shrink-0"
+        >
+          ← Back
+        </button>
+      </div>
+
+      <div class="polaroid-board space-y-3 sm:space-y-4">
+        <div class="polaroid-grid grid grid-cols-2 gap-3 sm:gap-4 items-center max-w-lg mx-auto">
+          <div class="polaroid-card" data-frame="landscape">
+            <div class="polaroid-photo-wrap">
+              <img src="images/1.jpeg" alt="Memory 1" onload="autoOrientPhoto(this)" onerror="showPhotoFallback(this, '1')" />
+            </div>
+            <div class="polaroid-caption">You ❤️</div>
+          </div>
+          <div class="polaroid-card" data-frame="landscape">
+            <div class="polaroid-photo-wrap">
+              <img src="images/2.jpeg" alt="Memory 2" onload="autoOrientPhoto(this)" onerror="showPhotoFallback(this, '2')" />
+            </div>
+            <div class="polaroid-caption">Sweetheart 🥰</div>
+          </div>
+          <div class="polaroid-card" data-frame="landscape">
+            <div class="polaroid-photo-wrap">
+              <img src="images/3.jpeg" alt="Memory 3" onload="autoOrientPhoto(this)" onerror="showPhotoFallback(this, '3')" />
+            </div>
+            <div class="polaroid-caption">Smile ✨</div>
+          </div>
+          <div class="polaroid-card" data-frame="landscape" data-rotate="90">
+            <div class="polaroid-photo-wrap">
+              <img src="images/7.jpeg" alt="Memory 7" onload="autoOrientPhoto(this)" onerror="showPhotoFallback(this, '7')" />
+            </div>
+            <div class="polaroid-caption">Forever 💕</div>
+          </div>
+        </div>
+
+        <p class="pt-1 text-base sm:text-xl font-extrabold text-white leading-relaxed px-2">
+          <span class="text-rose-300">Abii</span> look how <span class="text-amber-300">beautiful and happy</span> you look, you are <span class="bg-amber-200 text-amber-950 px-2.5 py-0.5 rounded-xl shadow-sm">just looking like a wow👌🏻 !</span> <span class="text-rose-400">❤️🥹</span>
+        </p>
+      </div>
+
+      <div class="w-full max-w-md mx-auto pt-2 flex items-center gap-2.5">
+        <button
+          type="button"
+          onclick="goToStage(5)"
+          class="py-3.5 px-5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-sm transition cursor-pointer"
+        >
+          ← Back
+        </button>
+        <button
+          type="button"
+          onclick="goToStage(7)"
+          class="btn-coral flex-1 py-3.5 px-6 text-base sm:text-lg flex items-center justify-center gap-2"
+        >
+          <span>Next</span>
+          <span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 7: POLAROID PAGE 2 ==================== -->
+    <section id="stage-7" class="stage-section text-center space-y-4">
+      <div class="w-full flex items-center justify-between gap-2">
+        <span class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-100 text-amber-900">
+          Our Happy Moments • Page 2 of 4 🎞️
+        </span>
+        <button
+          type="button"
+          onclick="goToStage(6)"
+          class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white hover:bg-rose-50 text-slate-700 border border-rose-200 shadow-xs transition cursor-pointer shrink-0"
+        >
+          ← Back
+        </button>
+      </div>
+
+      <div class="polaroid-board">
+        <div class="polaroid-grid grid grid-cols-2 gap-3 sm:gap-4 items-center max-w-md mx-auto">
+          <div class="polaroid-card" data-frame="portrait">
+            <div class="polaroid-photo-wrap">
+              <img src="images/4.jpeg" alt="Memory 4" onload="autoOrientPhoto(this)" onerror="showPhotoFallback(this, '4')" />
+            </div>
+            <div class="polaroid-caption">Cutie Pie 🎀</div>
+          </div>
+          <div class="polaroid-card" data-frame="portrait">
+            <div class="polaroid-photo-wrap">
+              <img src="images/5.jpeg" alt="Memory 5" onload="autoOrientPhoto(this)" onerror="showPhotoFallback(this, '5')" />
+            </div>
+            <div class="polaroid-caption">My Love 💖</div>
+          </div>
+          <div class="polaroid-card" data-frame="landscape" data-rotate="90">
+            <div class="polaroid-photo-wrap">
+              <img src="images/6.jpeg" alt="Memory 6" onload="autoOrientPhoto(this)" onerror="showPhotoFallback(this, '6')" />
+            </div>
+            <div class="polaroid-caption">Together 🌸</div>
+          </div>
+        </div>
+
+        <p class="mt-4 text-base sm:text-xl font-extrabold text-white leading-relaxed px-2">
+          Every moment with you feels like <span class="bg-amber-200 text-amber-950 px-2.5 py-0.5 rounded-xl shadow-sm">pure magic ✨</span>, <span class="text-rose-300">my sweetheart ❤️🥹</span>
+        </p>
+      </div>
+
+      <div class="w-full max-w-md mx-auto pt-2 flex items-center gap-2.5">
+        <button
+          type="button"
+          onclick="goToStage(6)"
+          class="py-3.5 px-5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-sm transition cursor-pointer"
+        >
+          ← Back
+        </button>
+        <button
+          type="button"
+          onclick="goToStage(8)"
+          class="btn-coral flex-1 py-3.5 px-6 text-base sm:text-lg flex items-center justify-center gap-2"
+        >
+          <span>Next</span>
+          <span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 8: POLAROID PAGE 3 ==================== -->
+    <section id="stage-8" class="stage-section text-center space-y-4">
+      <div class="w-full flex items-center justify-between gap-2">
+        <span class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-100 text-rose-700">
+          Our Happy Moments • Page 3 of 4 🎞️
+        </span>
+        <button
+          type="button"
+          onclick="goToStage(7)"
+          class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white hover:bg-rose-50 text-slate-700 border border-rose-200 shadow-xs transition cursor-pointer shrink-0"
+        >
+          ← Back
+        </button>
+      </div>
+
+      <div class="polaroid-board">
+        <div class="polaroid-grid grid grid-cols-2 gap-3 sm:gap-4 items-center max-w-md mx-auto">
+          <div class="polaroid-card" data-frame="portrait">
+            <div class="polaroid-photo-wrap">
+              <img src="images/12.jpeg" alt="Memory 12" onload="autoOrientPhoto(this)" onerror="showPhotoFallback(this, '12')" />
+            </div>
+            <div class="polaroid-caption">My World ❤️</div>
+          </div>
+          <div class="polaroid-card" data-frame="portrait">
+            <div class="polaroid-photo-wrap">
+              <img src="images/13.jpeg" alt="Memory 13" onload="autoOrientPhoto(this)" onerror="showPhotoFallback(this, '13')" />
+            </div>
+            <div class="polaroid-caption">My Happiness 🌸</div>
+          </div>
+          <div class="polaroid-card" data-frame="landscape">
+            <div class="polaroid-photo-wrap">
+              <img src="images/8.jpeg" alt="Memory 8" onload="autoOrientPhoto(this)" onerror="showPhotoFallback(this, '8')" />
+            </div>
+            <div class="polaroid-caption">My Home 🏡</div>
+          </div>
+        </div>
+
+        <p class="mt-4 text-base sm:text-xl font-extrabold text-white leading-relaxed px-2">
+          We look <span class="bg-amber-200 text-amber-950 px-2.5 py-0.5 rounded-xl shadow-sm">soo good together</span> <span class="text-rose-300">🥹 🧿</span>
+        </p>
+      </div>
+
+      <div class="w-full max-w-md mx-auto pt-2 flex items-center gap-2.5">
+        <button
+          type="button"
+          onclick="goToStage(7)"
+          class="py-3.5 px-5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-sm transition cursor-pointer"
+        >
+          ← Back
+        </button>
+        <button
+          type="button"
+          onclick="goToStage(9)"
+          class="btn-coral flex-1 py-3.5 px-6 text-base sm:text-lg flex items-center justify-center gap-2"
+        >
+          <span>Next</span>
+          <span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 9: POLAROID PAGE 4 ==================== -->
+    <section id="stage-9" class="stage-section text-center space-y-4">
+      <div class="w-full flex items-center justify-between gap-2">
+        <span class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-100 text-amber-900">
+          Our Happy Moments • Page 4 of 4 🎞️
+        </span>
+        <button
+          type="button"
+          onclick="goToStage(8)"
+          class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white hover:bg-rose-50 text-slate-700 border border-rose-200 shadow-xs transition cursor-pointer shrink-0"
+        >
+          ← Back
+        </button>
+      </div>
+
+      <div class="polaroid-board">
+        <div class="polaroid-grid grid grid-cols-2 gap-3 sm:gap-4 items-center max-w-lg mx-auto">
+          <div class="polaroid-card" data-frame="landscape">
+            <div class="polaroid-photo-wrap">
+              <img src="images/9.jpeg" alt="Memory 9" onload="autoOrientPhoto(this)" onerror="showPhotoFallback(this, '9')" />
+            </div>
+            <div class="polaroid-caption">Always Us 🥰</div>
+          </div>
+          <div class="polaroid-card" data-frame="landscape">
+            <div class="polaroid-photo-wrap">
+              <img src="images/10.jpeg" alt="Memory 10" onload="autoOrientPhoto(this)" onerror="showPhotoFallback(this, '10')" />
+            </div>
+            <div class="polaroid-caption">Soulmates 💖</div>
+          </div>
+          <div class="polaroid-card" data-frame="landscape">
+            <div class="polaroid-photo-wrap">
+              <img src="images/11.jpeg" alt="Memory 11" onload="autoOrientPhoto(this)" onerror="showPhotoFallback(this, '11')" />
+            </div>
+            <div class="polaroid-caption">Pure Love ✨</div>
+          </div>
+          <div class="polaroid-card" data-frame="landscape">
+            <div class="polaroid-photo-wrap">
+              <img src="images/14.jpeg" alt="Memory 14" onload="autoOrientPhoto(this)" onerror="showPhotoFallback(this, '14')" />
+            </div>
+            <div class="polaroid-caption">Precious Us 🥹</div>
+          </div>
+        </div>
+
+        <p class="mt-4 text-base sm:text-xl font-extrabold text-white leading-relaxed px-2">
+          I promise to <span class="bg-amber-200 text-amber-950 px-2.5 py-0.5 rounded-xl shadow-sm">keep you smiling like this</span> throughout ur life dear <span class="text-rose-400">❤️ 🧿</span>
+        </p>
+      </div>
+
+      <div class="w-full max-w-md mx-auto pt-2 flex items-center gap-2.5">
+        <button
+          type="button"
+          onclick="goToStage(8)"
+          class="py-3.5 px-5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-sm transition cursor-pointer"
+        >
+          ← Back
+        </button>
+        <button
+          type="button"
+          onclick="goToStage(10)"
+          class="btn-coral flex-1 py-3.5 px-6 text-base sm:text-lg flex items-center justify-center gap-2"
+        >
+          <span>Next</span>
+          <span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 10: STEP-BY-STEP PROMISE MESSAGES ==================== -->
+    <section id="stage-10" class="stage-section text-center space-y-5">
+      <div class="w-full flex items-center justify-between gap-2">
+        <span
+          id="promise-step-badge"
+          class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-100 text-rose-700"
+        >
+          From My Heart • 1 of 9 ❤️
+        </span>
+        <button
+          type="button"
+          onclick="prevPromiseStep()"
+          class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white hover:bg-rose-50 text-slate-700 border border-rose-200 shadow-xs transition cursor-pointer shrink-0"
+        >
+          ← Back
+        </button>
+      </div>
+
+      <div class="stationery-paper p-6 sm:p-8 pt-9 min-h-[210px] flex flex-col items-center justify-center">
+        <div class="washi-tape"></div>
+        <div id="promise-step-emoji" class="text-4xl sm:text-5xl mb-3 select-none">🥹</div>
+        <div
+          id="promise-step-text"
+          class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-relaxed max-w-lg mx-auto"
+        ></div>
+      </div>
+
+      <div class="w-full max-w-md mx-auto pt-1 flex items-center gap-2.5">
+        <button
+          type="button"
+          onclick="prevPromiseStep()"
+          class="py-3.5 px-5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-sm transition cursor-pointer"
+        >
+          ← Back
+        </button>
+        <button
+          id="promise-step-next-btn"
+          type="button"
+          onclick="nextPromiseStep()"
+          class="btn-coral flex-1 py-3.5 px-6 text-base sm:text-lg flex items-center justify-center gap-2"
+        >
+          <span>Next</span>
+          <span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 11: KNEELING WITH A ROSE - WILL YOU FORGIVE ME? ==================== -->
+    <section id="stage-11" class="stage-section text-center space-y-3 sm:space-y-4">
+      <div class="w-full flex items-center justify-between gap-2">
+        <span class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-rose-100 text-rose-700">
+          My Sincere Plea 🌹
+        </span>
+        <button
+          type="button"
+          onclick="goToStage(10)"
+          class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white hover:bg-rose-50 text-slate-700 border border-rose-200 shadow-xs transition cursor-pointer shrink-0"
+        >
+          ← Back
+        </button>
+      </div>
+
+      <!-- Boy kneeling down in front of a girl with a rose -->
+      <div class="w-36 h-40 sm:w-44 sm:h-48 mx-auto rounded-3xl overflow-hidden border-2 border-rose-200 bg-rose-50/70 shadow-md flex items-center justify-center p-2">
+        <img
+          src="images/kneel.jpeg"
+          alt="Boy kneeling with a rose asking for forgiveness"
+          class="w-full h-full object-contain"
+          onerror="const a=Number(this.dataset.attempt||0); if(a===0){this.dataset.attempt='1';this.src='images/kneel.png';return;} if(a===1){this.dataset.attempt='2';this.src='images/kneel.jpg';return;} this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+        />
+        <!-- Built-in SVG illustration fallback matching the kneeling boy with rose -->
+        <svg viewBox="0 0 240 250" class="hidden w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="Boy kneeling with a rose">
+          <path d="M122 54 C118 47, 108 49, 109 57 C110 64, 122 71, 122 71 C122 71, 134 64, 135 57 C136 49, 126 47, 122 54 Z" fill="#f43f5e" />
+          <circle cx="176" cy="64" r="24" fill="#a16207" />
+          <circle cx="172" cy="68" r="19" fill="#fde68a" />
+          <path d="M156 54 Q175 40 198 62 Q204 92 196 112 L184 110 Q186 80 176 62 Z" fill="#92400e" />
+          <circle cx="164" cy="68" r="2.5" fill="#1e293b" />
+          <ellipse cx="163" cy="74" rx="4" ry="2" fill="#fda4af" opacity="0.7" />
+          <path d="M161 88 L186 88 L190 124 L158 124 Z" fill="#fffbeb" stroke="#e2e8f0" stroke-width="1.5" />
+          <path d="M158 124 L190 124 L196 168 L153 168 Z" fill="#475569" />
+          <circle cx="155" cy="104" r="6" fill="#fde68a" />
+          <rect x="163" y="168" width="7" height="44" rx="3" fill="#fde68a" />
+          <rect x="176" y="168" width="7" height="44" rx="3" fill="#fde68a" />
+          <rect x="155" y="210" width="17" height="9" rx="4" fill="#78350f" />
+          <rect x="171" y="210" width="17" height="9" rx="4" fill="#78350f" />
+          <circle cx="68" cy="100" r="23" fill="#78350f" />
+          <circle cx="72" cy="104" r="19" fill="#fde68a" />
+          <path d="M50 96 Q68 74 92 94 Q84 88 70 90 Q58 92 50 104 Z" fill="#78350f" />
+          <circle cx="82" cy="104" r="2.5" fill="#1e293b" />
+          <ellipse cx="81" cy="110" rx="4" ry="2" fill="#fda4af" opacity="0.75" />
+          <path d="M54 123 L84 123 L86 164 L52 164 Z" fill="#2563eb" />
+          <line x1="64" y1="123" x2="64" y2="164" stroke="#93c5fd" stroke-width="1.5" />
+          <line x1="75" y1="123" x2="75" y2="164" stroke="#93c5fd" stroke-width="1.5" />
+          <line x1="53" y1="138" x2="85" y2="138" stroke="#93c5fd" stroke-width="1.5" />
+          <line x1="52" y1="152" x2="86" y2="152" stroke="#93c5fd" stroke-width="1.5" />
+          <path d="M52 164 L96 164 L96 210 L82 210 L82 180 L52 180 Z" fill="#334155" />
+          <path d="M52 178 L66 178 L66 212 L38 212 L38 200 L52 200 Z" fill="#1e293b" />
+          <rect x="80" y="210" width="22" height="9" rx="4" fill="#f8fafc" stroke="#cbd5e1" />
+          <rect x="26" y="202" width="14" height="16" rx="4" fill="#f8fafc" stroke="#cbd5e1" />
+          <path d="M74 134 L114 134 L114 144 L74 144 Z" fill="#3b82f6" />
+          <circle cx="117" cy="139" r="6" fill="#fde68a" />
+          <line x1="118" y1="158" x2="118" y2="104" stroke="#16a34a" stroke-width="3" stroke-linecap="round" />
+          <ellipse cx="112" cy="126" rx="6" ry="3" transform="rotate(-25 112 126)" fill="#22c55e" />
+          <ellipse cx="124" cy="120" rx="6" ry="3" transform="rotate(25 124 120)" fill="#22c55e" />
+          <circle cx="118" cy="98" r="10" fill="#e11d48" />
+          <path d="M111 96 Q118 89 125 96 Q118 104 111 96 Z" fill="#be123c" />
+        </svg>
+      </div>
+
+      <h2 class="text-xl sm:text-3xl font-extrabold text-slate-900 leading-snug">
+        Will you forgive me <span class="bg-amber-200/90 text-amber-950 px-2.5 py-0.5 rounded-xl">MY LOVE ??</span> 🥹
+      </h2>
+
+      <!-- Roaming NO popup toast -->
+      <div id="no-popup-wrapper" class="min-h-[1.6rem] flex items-center justify-center">
+        <div
+          id="no-popup-toast"
+          class="hidden px-4 py-1 rounded-full bg-rose-100 border border-rose-300 text-rose-700 font-extrabold text-sm sm:text-base shadow-sm animate-bounce"
+        ></div>
+      </div>
+
+      <!-- Buttons area -->
+      <div id="forgive-btn-arena" class="relative min-h-[52px] flex items-center justify-center gap-4">
+        <button
+          type="button"
+          onclick="acceptForgiveness()"
+          class="btn-coral py-3 px-7 text-base sm:text-lg shadow-lg z-10"
+        >
+          I forgive you ❤️
+        </button>
+
+        <button
+          id="forgive-no-btn"
+          type="button"
+          onmouseenter="roamNoButton()"
+          ontouchstart="roamNoButton(event)"
+          onclick="roamNoButton(event)"
+          class="py-3 px-7 rounded-full bg-slate-100 text-slate-700 border border-slate-300 font-extrabold text-base sm:text-lg shadow-xs select-none"
+        >
+          NO
+        </button>
+      </div>
+
+      <!-- Celebration banner when she clicks "I forgive you" -->
+      <div
+        id="forgive-accepted-box"
+        class="hidden max-w-md mx-auto p-3 sm:p-4 rounded-2xl bg-rose-50 border border-rose-200 shadow-sm space-y-1"
+      >
+        <div class="text-xl sm:text-2xl">🥹❤️🌹</div>
+        <p class="text-base sm:text-lg font-extrabold text-rose-600">
+          Thank you so much MY LOVE!! ❤️
+        </p>
+        <p class="text-xs sm:text-sm font-bold text-slate-700">
+          I promise I will never let you down again. I love you endlessly my Abikutty!😘😘🫂🫂 💖🥰
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Promise Letter Modal -->
+  <div
+    id="promise-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="stationery-paper w-full max-w-lg p-5 sm:p-7 pt-8 space-y-4 max-h-[88vh] overflow-y-auto">
+      <div class="washi-tape"></div>
+      <div class="flex items-center justify-between border-b border-rose-200 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span id="promise-modal-badge"></span>
+          <div>
+            <h3 id="promise-modal-title" class="text-xl sm:text-2xl font-extrabold text-rose-600 leading-tight"></h3>
+            <p id="promise-modal-subtitle" class="font-handwriting text-lg text-rose-500 leading-none"></p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="closePromiseModal()"
+          class="w-8 h-8 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-600 font-bold flex items-center justify-center cursor-pointer shrink-0"
+        >
+          ✕
+        </button>
+      </div>
+      <div id="promise-modal-body" class="space-y-3 text-sm sm:text-base text-slate-800 leading-relaxed"></div>
+      <div class="pt-2 text-center">
+        <button
+          type="button"
+          onclick="closePromiseModal()"
+          class="btn-coral py-3 px-7 text-sm sm:text-base"
+        >
+          Close Letter &amp; Go Back ✓
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOTAL_STAGES = 11;
+    let currentStage = 1;
+    const readPromises = new Set();
+
+    const PROMISE_LETTERS = {
+      1: {
+        badge:
+          '<span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-red-600 text-white font-extrabold text-[10px]">STOP</span>',
+        title: 'No 9th Time',
+        subtitle: 'A heartfelt promise to Abi ❤️',
+        content: `
+          <p>
+            For love, I'd go beyond everything. I can <span class="text-rose-600 font-bold">put an end to my anger</span> and this time I am really gonna do it. <span class="text-rose-600 font-bold">I love you</span> so much. ❤️ <span class="text-emerald-700 font-bold">What has changed this time:</span>
+          </p>
+          <p>
+            <span class="text-indigo-700 font-bold">(i)</span> I understood that I really have <span class="text-indigo-700 font-bold">anger issues</span>. It may not be visible, but I came to know its there inside. 😔 <span class="text-rose-600 font-bold">Sorry</span>, <span class="text-purple-700 font-bold">forgive me</span>.
+          </p>
+          <p>
+            <span class="text-rose-600 font-bold">(ii)</span> I realised that no matter how badly I am hurt, it does not allow me to <span class="text-rose-600 font-bold">use harsh words</span> and <span class="text-rose-600 font-bold">hurt the love of my life</span>. 💝 <span class="text-rose-600 font-bold">I love you</span>.
+          </p>
+          <p>
+            <span class="text-emerald-700 font-bold">(iii)</span> This time it made me realise that I need to <span class="text-emerald-700 font-bold">work on myself even more</span>, have more <span class="text-sky-700 font-bold">patience and self-control</span> ☮️
+          </p>
+          <p>
+            Believe it or not, the <span class="text-rose-600 font-bold">8th time hit me differently</span> and I will make sure there is <span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-lg font-bold">no 9th time at all</span> , <span class="text-rose-600 font-bold">it's a promise to you my dear sweet heart!</span> <span class="text-purple-700 font-bold">Forgive me</span>, <span class="text-rose-600 font-bold">I'm so sorry</span>, <span class="text-rose-600 font-bold">I love you</span>. 😭 ❤️
+          </p>
+        `
+      },
+      2: {
+        badge:
+          '<span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-100 text-xl">😊</span>',
+        title: 'Listening to Your Exhaustion',
+        subtitle: 'From your Farid ❤️',
+        content: `
+          <p class="font-bold text-rose-600">Dear sweetheart ❤️🥹</p>
+          <p>
+            I'll make sure that you <span class="bg-amber-200/90 text-amber-950 px-2 py-0.5 rounded-lg font-bold">feel safe with me</span>, that you <span class="text-rose-600 font-bold">feel like home around me</span>, I will not blame you for anything without understanding your side.
+          </p>
+          <p>
+            I will be a <span class="text-emerald-700 font-bold">better listener</span> and I will understand your feelings and <span class="text-rose-600 font-bold">not react for the way you feel in a hurtful manner anymore dear ❤️🥹</span>.
+          </p>
+          <p class="pt-1 font-extrabold text-rose-600">
+            This is a promise from your Farid 🫳 ❤️
+          </p>
+        `
+      },
+      3: {
+        badge:
+          '<span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-sky-100 text-xl">🏡</span>',
+        title: 'Your Safe & Peaceful Home',
+        subtitle: 'Always by your side ❤️',
+        content: `
+          <p>
+            I don't want you to feel as another problem in your life anymore, I don't want you to worry about what I might think if u do something, I want you to <span class="bg-amber-200/90 text-amber-950 px-2 py-0.5 rounded-lg font-bold">feel free to express who you are</span> and do what you feel like doing. I just want you to give me <span class="text-emerald-700 font-bold">clarity and not confusion</span>.
+          </p>
+          <p>
+            <span class="text-rose-600 font-bold">You deserve peace and happiness every single day!</span> You deserve all the goodness of the world. I want to see you smile and enjoy life through the thicks and thins. <span class="text-rose-600 font-bold">I am there for you no matter what Abi! ❤️🥹</span>
+          </p>
+          <p class="bg-rose-100/85 text-rose-800 p-3 rounded-xl font-bold">
+            I promise to protect your happiness and be a safe, loving place where your heart always feels at rest. 🏡 ❤️
+          </p>
+        `
+      }
+    };
+
+    const PROMISE_STEPS = [
+      {
+        emoji: '🥹',
+        html: `I promise to be a <span class="bg-amber-200/90 text-amber-950 px-2.5 py-0.5 rounded-xl">better person</span> for you ❤️🥹`
+      },
+      {
+        emoji: '❤️',
+        html: `<span class="text-rose-600">Trust me</span>, I can do better — <span class="bg-amber-200/90 text-amber-950 px-2.5 py-0.5 rounded-xl">you'll see it every day</span> ✨`
+      },
+      {
+        emoji: '❤️‍🩹',
+        html: `Let's <span class="text-emerald-700">fix everything</span> together, hand in hand 🥹❤️`
+      },
+      {
+        emoji: '🌈',
+        html: `We will have a <span class="bg-amber-200/90 text-amber-950 px-2.5 py-0.5 rounded-xl">happy future</span> full of love and smiles 🥰✨`
+      },
+      {
+        emoji: '🫂',
+        html: `I <span class="text-rose-600">can't give up on you</span> — you mean everything to me 🥹❤️`
+      },
+      {
+        emoji: '💖',
+        html: `You are the <span class="bg-amber-200/90 text-amber-950 px-2.5 py-0.5 rounded-xl">love of my life</span>, my Abi ❤️🥹`
+      },
+      {
+        emoji: '🫶',
+        html: `Let's <span class="text-rose-600">not give up on each other</span>, we will <span class="bg-amber-200/90 text-amber-950 px-2.5 py-0.5 rounded-xl">overcome all obstacles successfully together</span> as a team ❤️🥹`
+      },
+      {
+        emoji: '🤍',
+        html: `<span class="bg-amber-200/90 text-amber-950 px-2.5 py-0.5 rounded-xl">I am there for you</span> <span class="text-rose-600">my love ❤️</span> 🥹`
+      },
+      {
+        emoji: '✨',
+        html: `You are my <span class="text-rose-600">special person ✨</span>. With all the love that my heart holds for you, I am here to give everything that I have to ask for your forgiveness and <span class="text-emerald-700">repair our Love ❤️</span>. <span class="bg-amber-200/90 text-amber-950 px-2.5 py-0.5 rounded-xl">I wanna be YOURS 🥹</span>`
+      }
+    ];
+
+    let promiseStepIdx = 0;
+
+    function renderPromiseStep() {
+      const step = PROMISE_STEPS[promiseStepIdx];
+      document.getElementById('promise-step-badge').textContent = `From My Heart • ${promiseStepIdx + 1} of ${PROMISE_STEPS.length} ❤️`;
+      document.getElementById('promise-step-emoji').textContent = step.emoji;
+      document.getElementById('promise-step-text').innerHTML = step.html;
+    }
+
+    function nextPromiseStep() {
+      if (promiseStepIdx < PROMISE_STEPS.length - 1) {
+        promiseStepIdx++;
+        renderPromiseStep();
+      } else {
+        goToStage(11);
+      }
+    }
+
+    function prevPromiseStep() {
+      if (promiseStepIdx > 0) {
+        promiseStepIdx--;
+        renderPromiseStep();
+      } else {
+        goToStage(9);
+      }
+    }
+
+    const NO_POPUP_MESSAGES = [
+      'Pls pls 😭',
+      "I'm really sorry 😢😭",
+      "Won't happen again 😭",
+      'Trust me 🥺😭',
+      'I love you so much 😭❤️'
+    ];
+    let noPopupIdx = 0;
+
+    function roamNoButton(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      const btn = document.getElementById('forgive-no-btn');
+      const toast = document.getElementById('no-popup-toast');
+      if (!btn || !toast) return;
+
+      toast.textContent = NO_POPUP_MESSAGES[noPopupIdx % NO_POPUP_MESSAGES.length];
+      toast.classList.remove('hidden');
+      noPopupIdx = (noPopupIdx + 1) % NO_POPUP_MESSAGES.length;
+
+      btn.style.display = 'inline-block';
+      btn.style.visibility = 'visible';
+      btn.style.opacity = '1';
+      if (btn.parentElement !== document.body) {
+        document.body.appendChild(btn);
+      }
+      btn.style.position = 'fixed';
+      btn.style.zIndex = '9999';
+      btn.style.margin = '0';
+
+      const btnW = btn.offsetWidth || 100;
+      const btnH = btn.offsetHeight || 48;
+      const pad = 24;
+      const maxX = Math.max(pad + 10, window.innerWidth - btnW - pad);
+      const maxY = Math.max(pad + 10, window.innerHeight - btnH - pad);
+
+      const randX = Math.floor(pad + Math.random() * (maxX - pad));
+      const randY = Math.floor(pad + Math.random() * (maxY - pad));
+      btn.style.left = `${randX}px`;
+      btn.style.top = `${randY}px`;
+    }
+
+    function acceptForgiveness() {
+      const noBtn = document.getElementById('forgive-no-btn');
+      const toast = document.getElementById('no-popup-toast');
+      const box = document.getElementById('forgive-accepted-box');
+      if (noBtn) noBtn.classList.add('hidden');
+      if (toast) toast.classList.add('hidden');
+      if (box) box.classList.remove('hidden');
+      launchPartyPopper(window.innerWidth / 2, window.innerHeight * 0.45);
+    }
+
+    function renderProgressBar() {
+      const container = document.getElementById('progress-segments');
+      if (!container) return;
+      container.innerHTML = '';
+      for (let i = 1; i <= TOTAL_STAGES; i++) {
+        const seg = document.createElement('div');
+        seg.className =
+          i <= currentStage
+            ? 'h-1.5 rounded-full bg-rose-500 transition-all duration-300'
+            : 'h-1.5 rounded-full bg-rose-200/80 transition-all duration-300';
+        container.appendChild(seg);
+      }
+    }
+
+    function updatePromiseProgressUI() {
+      const count = readPromises.size;
+      for (let i = 1; i <= 3; i++) {
+        const badge = document.getElementById(`promise-badge-${i}`);
+        if (badge && readPromises.has(i)) {
+          badge.textContent = 'Read ✓';
+          badge.className =
+            'px-4 py-2 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-sm shadow-xs shrink-0';
+        }
+      }
+      const btn = document.getElementById('open-note-btn');
+      if (!btn) return;
+      if (count >= 3) {
+        btn.textContent = 'Open My Note 💌';
+        btn.className = 'btn-coral flex-1 py-3.5 px-6 text-base sm:text-lg';
+      } else {
+        btn.textContent = `Read ${count}/3 Letters 💌`;
+        btn.className =
+          'flex-1 py-3.5 px-6 rounded-full bg-rose-200 text-rose-800 font-bold text-base sm:text-lg transition cursor-not-allowed';
+      }
+    }
+
+    function goToStage(stageNum) {
+      if (stageNum < 1 || stageNum > TOTAL_STAGES) return;
+      const noBtn = document.getElementById('forgive-no-btn');
+      const arena = document.getElementById('forgive-btn-arena');
+      if (noBtn && stageNum !== 11) {
+        if (arena && noBtn.parentElement !== arena) {
+          arena.appendChild(noBtn);
+        }
+        noBtn.classList.remove('hidden');
+        noBtn.style.position = '';
+        noBtn.style.left = '';
+        noBtn.style.top = '';
+        noBtn.style.zIndex = '';
+        noBtn.style.margin = '';
+      }
+      if (stageNum === 10) {
+        renderPromiseStep();
+      }
+      document.querySelectorAll('.stage-section').forEach((sec) => sec.classList.remove('active'));
+      const target = document.getElementById(`stage-${stageNum}`);
+      if (target) {
+        target.classList.add('active');
+        currentStage = stageNum;
+        renderProgressBar();
+        target.querySelectorAll('.polaroid-card').forEach((card) => {
+          window.applyPolaroidLayout(card);
+          requestAnimationFrame(() => window.applyPolaroidLayout(card));
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function openPromiseModal(num) {
+      const data = PROMISE_LETTERS[num];
+      if (!data) return;
+      readPromises.add(num);
+      updatePromiseProgressUI();
+      document.getElementById('gate-warning').textContent = '';
+      document.getElementById('promise-modal-badge').innerHTML = data.badge;
+      document.getElementById('promise-modal-title').textContent = data.title;
+      document.getElementById('promise-modal-subtitle').textContent = data.subtitle;
+      document.getElementById('promise-modal-body').innerHTML = data.content;
+      const modal = document.getElementById('promise-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePromiseModal() {
+      const modal = document.getElementById('promise-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function attemptOpenFinalEnvelope() {
+      const warningEl = document.getElementById('gate-warning');
+      if (readPromises.size >= 3) {
+        warningEl.textContent = '';
+        goToStage(3);
+      } else {
+        warningEl.textContent = `Dear love, please read all 3 letters first (${readPromises.size}/3 read) 🥹💌`;
+      }
+    }
+
+    function handleAngryChoice(choice) {
+      const box = document.getElementById('angry-response-box');
+      const heading = document.getElementById('angry-response-heading');
+      const message = document.getElementById('angry-response-message');
+      box.classList.remove('hidden');
+
+      if (choice === 'yes') {
+        heading.textContent = '🥺💔';
+        message.textContent =
+          "Ohh I'm soo sorryyyy 😭 😭😭 that you feel this way. Let's turn and look back to our happy moments together, I hope I would make you feel better babeeee 🥹.";
+      } else {
+        heading.textContent = 'Horray!! 🎊';
+        message.textContent =
+          'Now let’s turn back and look at our happy moments together! 🥰😘';
+        launchPartyPopper(window.innerWidth / 2, window.innerHeight * 0.45);
+      }
+    }
+
+    function launchPartyPopper(originX, originY) {
+      const colors = ['#ff5f6d', '#ffc371', '#38bdf8', '#34d399', '#f472b6', '#facc15'];
+      const count = 42;
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'popper-particle';
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        const dist = 110 + Math.random() * 190;
+        const tx = `${Math.cos(angle) * dist}px`;
+        const ty = `${Math.sin(angle) * dist - 60}px`;
+        const rot = `${(Math.random() - 0.5) * 720}deg`;
+
+        piece.style.left = `${originX}px`;
+        piece.style.top = `${originY}px`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.setProperty('--tx', tx);
+        piece.style.setProperty('--ty', ty);
+        piece.style.setProperty('--rot', rot);
+
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 1400);
+      }
+    }
+
+    function initFloatingBackground() {
+      const layer = document.getElementById('bg-float-layer');
+      const items = [
+        { type: 'emoji', text: '❤️', color: '#e11d48', size: '1.15rem' },
+        { type: 'emoji', text: '🥹', color: '#d97706', size: '1.1rem' },
+        { type: 'text', text: 'sorry', color: '#be123c', size: '0.78rem' },
+        { type: 'text', text: 'forgive me', color: '#7c3aed', size: '0.78rem' },
+        { type: 'text', text: 'I love you', color: '#db2777', size: '0.8rem' },
+        { type: 'emoji', text: '💖', color: '#ec4899', size: '1.1rem' },
+        { type: 'text', text: 'sorry', color: '#0284c7', size: '0.75rem' },
+        { type: 'text', text: 'forgive me', color: '#059669', size: '0.75rem' }
+      ];
+
+      for (let i = 0; i < 24; i++) {
+        const spec = items[i % items.length];
+        const el = document.createElement('div');
+        el.className = 'float-item font-bold';
+        el.textContent = spec.text;
+        el.style.left = `${(i * 4.2 + Math.random() * 3) % 96}%`;
+        el.style.fontSize = spec.size;
+        el.style.color = spec.color;
+        el.style.animationDuration = `${11 + (i % 7) * 2.2}s`;
+        el.style.animationDelay = `${-(i * 1.3)}s`;
+        if (spec.type === 'text') {
+          el.classList.add('px-2', 'py-0.5', 'rounded-full', 'bg-white/85', 'border', 'border-rose-200/80', 'shadow-2xs');
+        }
+        layer.appendChild(el);
+      }
+    }
+
+    renderProgressBar();
+    initFloatingBackground();
+  </script>
+</body>
+</html>
